@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>P4OneGT</title>
+	<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+	<link rel="stylesheet" href="style.css">
+	<script src="main.js" defer></script>
+</head>
+<<body>
+
+    <!-- Global Top Bar (Always Visible) -->
+    <header class="top-bar" id="global-top-bar">
+        <div class="top-left">
+            <div class="logo-mark">P4G</div>
+            <span class="logo-name">P4OneGT</span>
+        </div>
+        <div class="top-right">
+            <button class="top-btn" onclick="openP4OneApp()"><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px"></i> Open P4 One</button>
+            <button class="icon-btn" id="btn-refresh" title="Refresh" onclick="refreshAll()"><i class="fa-solid fa-arrows-rotate"></i></button>
+            <button class="icon-btn" id="btn-settings" title="Settings" onclick="toggleSettings()"><i class="fa-solid fa-gear"></i></button>
+            <button class="icon-btn" id="btn-debug" title="Debug Console" onclick="toggleDebugPanel()"><i class="fa-solid fa-terminal"></i></button>
+        </div>
+    </header>
+
+    <!-- App Body (Contains all screens and main UI) -->
+    <div id="app-body">
+
+        <!-- Loading -->
+        <div id="scr-load" class="screen">
+            <div class="loader-ring"></div>
+            <div style="font-size:11.5px;color:var(--text-2)">Checking p4one status&hellip;</div>
+        </div>
+
+        <!-- Error: non-zero exit -->
+        <div id="scr-err" class="screen hidden">
+            <div class="scr-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div class="scr-title">Connection Failed</div>
+            <div class="scr-desc">p4one returned an error or could not be reached.</div>
+            <div class="scr-raw" id="err-msg"></div>
+            <button class="btn-primary" onclick="init()">Retry</button>
+        </div>
+
+        <!-- No workspace -->
+        <div id="scr-nows" class="screen hidden">
+            <div class="scr-icon amber"><i class="fa-solid fa-folder-plus"></i></div>
+            <div class="scr-title">No Workspace Found</div>
+            <div class="scr-desc">This file is not in a p4one workspace. Create one to start version controlling.</div>
+            <div class="inline-form">
+                <input type="text" id="ws-input" placeholder="folder-name" autocomplete="off" spellcheck="false">
+                <button class="btn-primary" onclick="confirmCreate()">Create</button>
+            </div>
+            <label class="commit-opt" style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:10px;color:var(--text-2);cursor:pointer">
+                <input type="checkbox" id="chk-force-workspace" style="cursor:pointer">
+                <span>Force create workspace (ignore unsaved PSD changes)</span>
+            </label>
+            <div class="form-hint">A subfolder will be created next to your PSD.</div>
+            <div class="form-err" id="ws-err"></div>
+        </div>
+
+        <!-- No document -->
+        <div id="scr-nodoc" class="screen hidden">
+            <div class="scr-icon muted"><i class="fa-regular fa-folder-open"></i></div>
+            <div class="scr-title">No Document Open</div>
+            <div class="scr-desc">Open a PSD file in Photoshop to use P4OneGT.</div>
+        </div>
+
+        <!-- Progress -->
+        <div id="scr-progress" class="screen hidden">
+            <div class="scr-title" style="margin-bottom:2px" id="progress-title">Creating Workspace</div>
+            <div class="progress-list" id="progress-list"></div>
+        </div>
+
+        <!-- Main UI -->
+        <div id="main-ui" class="main-ui">
+            <!-- Top bar removed from here! -->
+            <div class="content">
+                <aside class="left-panel">
+                    <div class="panel-hdr"><span>Changelog</span><span class="count" id="cl-count"></span></div>
+                    <div class="changelog" id="cl-list"></div>
+                </aside>
+                <section class="right-panel">
+                    <div class="preview-section">
+                        <div class="preview-frame" id="preview-frame">
+                            <div class="preview-ph" id="preview-ph"><i class="fa-regular fa-image"></i><span>No preview available</span></div>
+                            <img id="preview-img" style="display:none" alt="Preview">
+                        </div>
+                        <div class="file-title" id="file-title">Loading&hellip;</div>
+                        <div class="file-sub" id="file-path"></div>
+                    </div>
+                    <div class="status-card ok" id="status-card">
+                        <div class="status-dot ok" id="status-dot"></div>
+                        <div class="status-info">
+                            <div class="label" id="status-label">No Changes</div>
+                            <div class="detail" id="status-detail">All changes up to date</div>
+                        </div>
+                    </div>
+                    <div class="commit-section" id="commit-section">
+                        <div class="commit-row">
+                            <input type="text" class="commit-input" id="commit-msg" placeholder="Describe your changes...">
+                            <button class="btn-primary" id="btn-commit" style="padding:7px 14px;font-size:11px" onclick="createVersion()">Create</button>
+                        </div>
+                        <label class="commit-opt" style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:10px;color:var(--text-2);cursor:pointer">
+                            <input type="checkbox" id="chk-force-commit" style="cursor:pointer">
+                            <span>Force commit disk file (ignore unsaved PSD changes)</span>
+                        </label>
+                    </div>
+                    <div class="restore-section" id="restore-section">
+                        <div style="font-size:12px;font-weight:600">Version Details</div>
+                        <div style="font-size:11px;color:var(--text-2)" id="restore-desc"></div>
+                        
+                        <div id="restore-warn-missing" style="display:none;padding:8px 10px;background:var(--error-dim);border:1px solid rgba(248,113,113,.15);border-radius:6px;font-size:10.5px;color:var(--error);line-height:1.5">
+                            <i class="fa-solid fa-ban"></i> This file did not exist in this version. Restore is disabled.
+                        </div>
+                        
+                        <div class="restore-warn" id="restore-warn-normal">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span>Restoring will close the current file and revert the entire workspace folder to this version.</span>
+                        </div>
+                        
+                        <div class="restore-actions">
+                            <button class="btn-primary" id="btn-open-snapshot" onclick="openSnapshot()">Open as New File</button>
+                            <button class="btn-danger" id="btn-restore" onclick="confirmRestore()">Restore Version</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <footer class="bottom-bar"><span class="ver-tag">p4oneGT v2026.2.0</span></footer>
+        </div>
+
+		<!-- Settings panel -->
+		<div class="settings-panel" id="settings-panel">
+			<div class="settings-title">Settings <button class="icon-btn" onclick="toggleSettings()" style="width:22px;height:22px;font-size:10px"><i class="fa-solid fa-xmark"></i></button></div>
+			<div class="s-field">
+				<label>P4One CLI Path</label>
+				<input type="text" id="set-cli" placeholder="p4one">
+				<div class="hint">Default: p4one. Set full path if not in PATH.<br>e.g. C:/p4one/resources/extra.win/x64/p4one.exe</div>
+			</div>
+			<div class="s-field">
+				<label>P4 One App Path</label>
+				<input type="text" id="set-app" placeholder="%localappdata%\Programs\p4one\Perforce P4 One.exe">
+				<div class="hint">Path to the P4 One desktop application.</div>
+			</div>
+			<button class="btn-primary" style="align-self:flex-end;padding:6px 16px;font-size:11px" onclick="saveSettings()">Save</button>
+		</div>
+
+        <!-- Debug Panel (Now inside app-body) -->
+        <div id="debug-panel" style="position:absolute;bottom:0;left:0;right:0;height:200px;background:var(--bg-1);border-top:1px solid var(--border);z-index:50;display:none;flex-direction:column">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 10px;border-bottom:1px solid var(--border-sub);flex-shrink:0">
+                <span style="font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--text-3)">CLI Debug Log</span>
+                <div style="display:flex;gap:4px">
+                    <button onclick="document.getElementById('debug-log').innerHTML=''" style="font-size:9px;padding:2px 8px;background:var(--bg-3);border:1px solid var(--border);border-radius:3px;color:var(--text-2);cursor:pointer">Clear</button>
+                    <button onclick="toggleDebugPanel()" style="font-size:9px;padding:2px 8px;background:var(--bg-3);border:1px solid var(--border);border-radius:3px;color:var(--text-2);cursor:pointer">Close</button>
+                </div>
+            </div>
+            <div id="debug-log" style="flex:1;overflow-y:auto;padding:6px 10px;font-family:'JetBrains Mono',monospace"></div>
+        </div>
+
+    </div><!-- End app-body -->
+
+    <div class="toast-box" id="toast-box"></div>
+    
+    <script src="CSInterface.js"></script>
+</body>
+</html>
