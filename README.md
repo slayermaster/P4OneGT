@@ -1,6 +1,8 @@
 # P4OneGT
 Version control for PSDs on Photoshop, powered by Perforce P4 One.
 
+![App Screenshot](images/preview.png)
+
 ---
 
 ## Workflow Overview

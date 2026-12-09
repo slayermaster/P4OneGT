@@ -33,10 +33,10 @@
 					<Type>Panel</Type>
 					<Menu>P4OneGT</Menu>
 					<Icons>
-						<Icon Type="Normal">./icon.png</Icon>
-						<Icon Type="RollOver">./icon.png</Icon>
-						<Icon Type="DarkNormal">./icon.png</Icon>
-						<Icon Type="DarkRollOver">./icon.png</Icon>
+						<Icon Type="Normal">./images/icon.png</Icon>
+						<Icon Type="RollOver">./images/icon.png</Icon>
+						<Icon Type="DarkNormal">./images/icon.png</Icon>
+						<Icon Type="DarkRollOver">./images/icon.png</Icon>
 					</Icons>
 					<Geometry>
 						<Size>
